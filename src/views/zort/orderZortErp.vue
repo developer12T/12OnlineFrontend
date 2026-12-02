@@ -6,7 +6,7 @@
     <div class="p-4">
       <div class="flex flex-col-reverse sm:flex-row justify-end items-center mb-2">
         <div class="mr-auto">
-          <CountOrderErp :data="searchedItems" :isLoading="isLoading" selectable v-model="selectedChannel" />
+          <CountOrderErp :data="filteredItems" :isLoading="isLoading" />
         </div>
         <button v-if="tabs === 'wait-tab'" :class="{ 'opacity-50 cursor-not-allowed': isLoading }" @click="addOrder()"
           type="button"
@@ -15,7 +15,7 @@
             <path fill="currentColor"
               d="M12 16c.41 0 .81-.03 1.21-.06c.19-.76.51-1.48.95-2.11c-.69.11-1.42.17-2.16.17c-2.42 0-4.7-.6-6-1.55V9.64c1.47.83 3.61 1.36 6 1.36s4.53-.53 6-1.36v1.55c.5-.12 1-.19 1.55-.19c.15 0 .3 0 .45.03V7c0-2.21-3.58-4-8-4S4 4.79 4 7v10c0 2.21 3.59 4 8 4c.66 0 1.31-.04 1.92-.12c-.35-.59-.61-1.24-.76-1.94c-.37.06-.75.06-1.16.06c-3.87 0-6-1.5-6-2v-2.23c1.61.78 3.72 1.23 6 1.23m0-11c3.87 0 6 1.5 6 2s-2.13 2-6 2s-6-1.5-6-2s2.13-2 6-2m11 12.5c0 .82-.25 1.58-.67 2.21l-1.09-1.09c.17-.34.26-.72.26-1.12A2.5 2.5 0 0 0 19 15v1.5l-2.25-2.25L19 12v1.5c2.21 0 4 1.79 4 4m-4 1l2.25 2.25L19 23v-1.5c-2.21 0-4-1.79-4-4c0-.82.25-1.58.67-2.21l1.09 1.09c-.17.34-.26.72-.26 1.12A2.5 2.5 0 0 0 19 20z" />
           </svg>
-          {{ selectedChannel ? `นำเข้าระบบ ${channelLabel(selectedChannel)} (${filteredItems.length})` : 'นำเข้าระบบ' }}
+          นำเข้าระบบ
         </button>
         <button v-if="tabs === 'wait-tab' && showSapExport" :class="{ 'opacity-50 cursor-not-allowed': isLoading || isExporting }"
           :disabled="isLoading || isExporting" @click="exportSapExcel()" type="button"
@@ -380,9 +380,7 @@ export default {
     const addOrder = async () => {
       const result = await Swal.fire({
         title: 'ยืนยันการนำเข้าระบบ',
-        text: selectedChannel.value
-          ? `นำเข้าเฉพาะ ${channelLabel(selectedChannel.value)} ${filteredItems.value.length} รายการ เข้าสู่ระบบ ERP หรือไม่?`
-          : `นำเข้าทุกช่องทาง ${filteredItems.value.length} รายการ เข้าสู่ระบบ ERP หรือไม่?`,
+        text: 'คุณต้องการนำข้อมูลเข้าสู่ระบบ ERP หรือไม่?',
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#C81E1E',
@@ -555,10 +553,7 @@ export default {
 
     // search bar start
     const textInput = ref("");
-    // platform chosen by clicking a count card; null = all platforms
-    const selectedChannel = ref(null);
-    const channelLabel = (channel) => (channel === "TIKTOK" ? "TikTok" : channel);
-    const searchedItems = computed(() => {
+    const filteredItems = computed(() => {
       if (!textInput.value) {
         return orders.value;
       }
@@ -569,15 +564,6 @@ export default {
           item.customer.toLowerCase().includes(keyword) ||
           item.orderdateString.toLowerCase().includes(keyword) ||
           item.saleschannel.toLowerCase().includes(keyword)
-      );
-    });
-
-    const filteredItems = computed(() => {
-      if (!selectedChannel.value) {
-        return searchedItems.value;
-      }
-      return searchedItems.value.filter(
-        (item) => item.saleschannel === selectedChannel.value
       );
     });
 
@@ -642,9 +628,6 @@ export default {
       orders,
       textInput,
       filteredItems,
-      searchedItems,
-      selectedChannel,
-      channelLabel,
       handleSearch,
       selected,
       isItemSelected,

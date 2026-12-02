@@ -197,45 +197,9 @@ export const useOrderStore = defineStore('order', {
         //   return !hasBlockedItem
         // })
 
-        // ===============================
-        // 1.1 ซิงค์สถานะกับ M3 ก่อนส่ง
-        // order ที่เคยเข้า M3 ไปแล้ว (มีใน OOHEAD) แต่ Mongo ยังไม่เป็น success
-        // ให้ mark success แล้วไม่ต้องส่งซ้ำ (ส่งซ้ำจะ error เพราะเลข CO ซ้ำ)
-        // ===============================
-        const syncM3Status = async () => {
-          try {
-            const res = await axios.get(
-              BASE_URL + '/online/api/order/m3/update-status-success2',
-              { headers: { 'x-channel': CHANNEL } }
-            )
-            return (res.data?.updatedOrders ?? []).map(no => String(no).trim())
-          } catch (err) {
-            console.error('⚠️ sync M3 status failed', err)
-            return []
-          }
-        }
-
-        const alreadyInM3 = new Set(await syncM3Status())
-        const skippedOrders = orders
-          .filter(o => alreadyInM3.has(String(o.cono).trim()))
-          .map(o => ({ orderNo: o.cono, status: 'มีใน M3 อยู่แล้ว' }))
-
-        const filteredOrders = orders.filter(
-          o => !alreadyInM3.has(String(o.cono).trim())
-        )
-
-        if (skippedOrders.length) {
-          console.log(`⏭️ Skip ${skippedOrders.length} orders already in M3`)
-        }
+        const filteredOrders = orders
 
         if (!filteredOrders.length) {
-          if (skippedOrders.length) {
-            return {
-              message: `ทุกรายการมีใน M3 อยู่แล้ว อัปเดตสถานะเป็น success ${skippedOrders.length} รายการ`,
-              successfulOrders: skippedOrders,
-              failedOrders: []
-            }
-          }
           return {
             message: 'No valid orders',
             successfulOrders: [],
@@ -248,8 +212,8 @@ export const useOrderStore = defineStore('order', {
         // ===============================
         const batches = chunkArray(filteredOrders, BATCH_SIZE)
 
-        const allSuccessful = [...skippedOrders]
-        let allFailed = []
+        const allSuccessful = []
+        const allFailed = []
 
         // ===============================
         // 3. ส่งทีละ batch
@@ -301,33 +265,10 @@ export const useOrderStore = defineStore('order', {
         }
 
         // ===============================
-        // 3.1 ซิงค์สถานะอีกรอบหลังส่ง
-        // order ที่ "failed" แต่จริง ๆ เข้า M3 แล้ว (เช่น CO ซ้ำจากรอบก่อน
-        // หรือ request ขาดกลางทางแต่ ERP commit ไปแล้ว) → ย้ายไปเป็นสำเร็จ
-        // ===============================
-        if (allFailed.length) {
-          const nowInM3 = new Set(await syncM3Status())
-          const recovered = allFailed.filter(f =>
-            nowInM3.has(String(f.orderNo).trim())
-          )
-          if (recovered.length) {
-            allSuccessful.push(
-              ...recovered.map(f => ({
-                orderNo: f.orderNo,
-                status: 'มีใน M3 อยู่แล้ว'
-              }))
-            )
-            allFailed = allFailed.filter(
-              f => !nowInM3.has(String(f.orderNo).trim())
-            )
-          }
-        }
-
-        // ===============================
         // 4. return ก้อนเดียว (สำคัญ)
         // ===============================
         return {
-          message: `ส่งเข้า ERP แล้ว ${allSuccessful.length} รายการ จากทั้งหมด ${orders.length}`,
+          message: `ส่งเข้า ERP แล้ว ${allSuccessful.length} รายการ จากทั้งหมด ${filteredOrders.length}`,
           successfulOrders: allSuccessful,
           failedOrders: allFailed
         }

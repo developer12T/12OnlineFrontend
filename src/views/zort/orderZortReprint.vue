@@ -30,13 +30,6 @@
 
         <!-- Print Buttons (Center) -->
         <div class="flex items-center gap-2">
-          <button @click="printOriginal"
-            class="bg-[#C81E1E] hover:bg-[#C81E1E]/80 text-white shadow-lg border border-[#C81E1E] focus:ring-4 focus:outline-none focus:ring-red-300 font-medium rounded-md text-sm px-5 py-2 text-center mb-2 sm:mb-0"
-            :class="{ 'pointer-events-none opacity-50': !isItemSelected }">
-            พิมพ์ต้นฉบับ
-            {{ selected.length > 0 ? selected.length + " ใบ" : "" }}
-          </button>
-
           <button @click="printCopy"
             class="bg-green-500 hover:bg-green-600 text-white shadow-lg border border-green-500 hover:border-green-600 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-md text-sm px-5 py-2 text-center mb-2 sm:mb-0 dark:bg-green-600 dark:text-green-500 dark:hover:text-white dark:hover:bg-green-700 dark:focus:ring-green-800"
             :class="{ 'pointer-events-none opacity-50': !isItemSelected }">
@@ -104,7 +97,7 @@
       <!-- Table Container -->
       <div
         class="relative flex justify-center m-2 mt-0 md:h-[470px] lg:h-[650px] overflow-y-scroll shadow-md sm:rounded-lg"
-        style="height: calc(100vh - 280px)" @scroll="onTableScroll">
+        style="height: calc(100vh - 280px)">
         <!-- Loading Overlay -->
         <div v-if="isLoading" class="absolute inset-0 bg-white flex items-center justify-center z-50">
           <div class="flex flex-col items-center space-y-6">
@@ -136,19 +129,9 @@
         <div v-else class="w-full">
           <TableOrder :data="filteredItems" :columns="tableColumns" :selected="selected"
             @selected-update="onSelectedUpdate" :isLoading="isLoading" :currentSort="sortConfig"
-            :renderLimit="renderLimit" @sort-column="handleSort">
+            @sort-column="handleSort">
             <template v-slot:orderdate="{ row }">
               {{ formatDateTime(row.orderdate) }}
-            </template>
-
-            <template v-slot:detail="{ row }">
-              <button type="button" @click="openDetail(row)" title="ดูรายละเอียด"
-                class="p-1.5 rounded-full text-gray-500 hover:text-blue-600 hover:bg-blue-50">
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24">
-                  <path fill="currentColor"
-                    d="M12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6m0 8a5 5 0 1 1 0-10a5 5 0 0 1 0 10m0-12.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5" />
-                </svg>
-              </button>
             </template>
 
             <template v-slot:status="{ row }">
@@ -166,14 +149,8 @@
               <div class="flex items-center justify-center" v-else>-</div>
             </template>
           </TableOrder>
-          <div v-if="renderLimit < filteredItems.length" class="text-center text-xs text-gray-400 py-3">
-            แสดง {{ renderLimit }} จาก {{ filteredItems.length }} รายการ — เลื่อนลงเพื่อดูเพิ่ม
-          </div>
         </div>
       </div>
-
-      <!-- Order Detail Modal -->
-      <OrderDetailModal v-if="detailOrder" :row="detailOrder" @close="closeDetail" />
       <button @click="exportExcel"
         class="bg-green-500 hover:bg-green-600 text-white shadow-lg border border-green-500 hover:border-green-600 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-md text-sm px-5 py-2 text-center mb-2 sm:mb-0 dark:bg-green-600 dark:text-green-500 dark:hover:text-white dark:hover:bg-green-700 dark:focus:ring-green-800">
         Export Excel {{ startDate }} - {{ endDate }}
@@ -185,16 +162,15 @@
 </template>
 
 <script>
-import { onMounted, onUnmounted, computed, ref, watch } from "vue";
+import { onMounted, onUnmounted, computed, ref } from "vue";
 import { useOrderStore } from "../../stores";
 import Swal from "sweetalert2";
 import SearchOrder from "../../components/searchbar.vue";
 import TableOrder from "../../components/tableCheckbox.vue";
-import OrderDetailModal from "./orderDetailModal.vue";
 import { saveSummaryData } from "../../utils/summaryStorage";
 
 export default {
-  components: { SearchOrder, TableOrder, OrderDetailModal },
+  components: { SearchOrder, TableOrder },
 
 
   setup() {
@@ -228,28 +204,7 @@ export default {
       { id: "invno", title: "invno" },
       { id: "cono", title: "cono" },
       { id: "status", title: "status" },
-      { id: "detail", title: "ดู" },
     ]);
-
-    // Rendering 10,000+ rows at once is what makes this page slow, so the
-    // table renders a page at a time and grows as the user scrolls.
-    const PAGE_ROWS = 200;
-    const renderLimit = ref(PAGE_ROWS);
-    const onTableScroll = (e) => {
-      const el = e.target;
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 300) {
-        renderLimit.value += PAGE_ROWS;
-      }
-    };
-
-    // Order detail (eye button)
-    const detailOrder = ref(null);
-    const openDetail = (row) => {
-      detailOrder.value = row;
-    };
-    const closeDetail = () => {
-      detailOrder.value = null;
-    };
 
     /* =========================
      * Helpers
@@ -362,8 +317,9 @@ export default {
         isLoading.value = true;
         const token = JSON.parse(localStorage.getItem("token"));
 
-        const request = () =>
-          fetch(import.meta.env.VITE_API_BASE_URL + "/online/api/order/all", {
+        const response = await fetch(
+          import.meta.env.VITE_API_BASE_URL + "/online/api/order/all",
+          {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
@@ -375,36 +331,23 @@ export default {
               startDate: startDate.value || "",
               endDate: endDate.value || "",
             }),
-          });
-
-        // ลองใหม่สูงสุด 3 ครั้ง กรณี server ยังไม่พร้อม (กำลัง restart / deploy)
-        // หรือตอบ 5xx ชั่วคราว แทนที่จะขึ้น error ทันที
-        let response;
-        for (let attempt = 1; attempt <= 3; attempt++) {
-          try {
-            response = await request();
-            if (response.ok || response.status < 500) break;
-          } catch (networkError) {
-            if (attempt === 3) throw new Error("เชื่อมต่อ server ไม่ได้");
           }
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-        }
+        );
 
-        if (!response.ok) throw new Error(`server ตอบกลับ HTTP ${response.status}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();
         const list = Array.isArray(data) ? data.map(normalizeOrder) : [];
 
         orders.value = list;
-        // ไม่ cache ทั้งก้อนลง localStorage แล้ว: หมื่นกว่ารายการทำให้ช้า
-        // และเกินโควต้า (ทำให้ขึ้น error ทั้งที่โหลดสำเร็จ)
-        localStorage.removeItem("reprintOrders");
+        console.log(list)
+        localStorage.setItem("reprintOrders", JSON.stringify(list));
       } catch (error) {
         console.error("Error loading data:", error);
         Swal.fire({
           icon: "error",
           title: "เกิดข้อผิดพลาด!",
-          text: `ไม่สามารถโหลดข้อมูลได้ (${error.message}) กด "ค้นหา" เพื่อลองใหม่`,
+          text: "ไม่สามารถโหลดข้อมูลได้",
         });
       } finally {
         isLoading.value = false;
@@ -489,11 +432,6 @@ export default {
       return filtered;
     });
 
-    // filter/sort/search changed → start the table from the top page again
-    watch(filteredItems, () => {
-      renderLimit.value = PAGE_ROWS;
-    });
-
     const dateWiseCounts = computed(() => {
       const counts = {};
 
@@ -556,8 +494,8 @@ export default {
     /* =========================
      * Print
      * ========================= */
-    const openPrint = (ids, path = "/online/print/copy") => {
-      const PRINT_API = import.meta.env.VITE_API_BASE_URL + path;
+    const openPrint = (ids) => {
+      const PRINT_API = import.meta.env.VITE_API_BASE_URL + "/online/print/copy";
 
       const form = document.createElement("form");
       form.method = "POST";
@@ -594,30 +532,6 @@ export default {
       });
 
       openPrint(selected.value);
-
-      setTimeout(() => Swal.close(), 500);
-    };
-
-    // พิมพ์ต้นฉบับซ้ำ: ใช้ endpoint ที่ไม่ออกเลข invno ใหม่
-    const printOriginal = () => {
-      if (!selected.value.length) {
-        Swal.fire({
-          icon: "warning",
-          title: "กรุณาเลือกรายการ",
-          text: "โปรดเลือกรายการที่ต้องการพิมพ์ต้นฉบับ",
-        });
-        return;
-      }
-
-      Swal.fire({
-        icon: "info",
-        title: "กำลังเปิดหน้าพิมพ์",
-        text: `กำลังพิมพ์ต้นฉบับ ${selected.value.length} ใบ...`,
-        showConfirmButton: false,
-        allowOutsideClick: false,
-      });
-
-      openPrint(selected.value, "/online/print/original-reprint");
 
       setTimeout(() => Swal.close(), 500);
     };
@@ -671,6 +585,17 @@ export default {
 
     onMounted(async () => {
       checkSidebarState();
+
+      // โหลดจาก localStorage ก่อน (เร็ว)
+      const cache = localStorage.getItem("reprintOrders");
+      if (cache) {
+        try {
+          const parsed = JSON.parse(cache);
+          orders.value = Array.isArray(parsed) ? parsed.map(normalizeOrder) : [];
+        } catch {
+          orders.value = [];
+        }
+      }
 
       // ✅ โหลดค่าที่เคยเลือกไว้
       const savedStartDate = localStorage.getItem("reprintStartDate");
@@ -740,13 +665,7 @@ export default {
       handleSort,
       onSelectedUpdate,
       printCopy,
-      printOriginal,
       printAll,
-      renderLimit,
-      onTableScroll,
-      detailOrder,
-      openDetail,
-      closeDetail,
       printSummary,
       formatDateTime,
       exportExcel,
