@@ -574,8 +574,10 @@ export default {
     const refreshData = async () => {
       try {
         isLoading.value = true;
+        // dashboard (Inv ล่าสุด) is slow; load it in the background so the
+        // order list is not held behind it
+        storeDb.getDashboard();
         await store.getOrderZort();
-        await storeDb.getDashboard();
       } catch (error) {
         console.error('Error refreshing data:', error);
       } finally {
@@ -586,8 +588,10 @@ export default {
     onMounted(async () => {
       isLoading.value = true;
       try {
+        // dashboard (Inv ล่าสุด) is slow; load it in the background so the
+        // order list is not held behind it
+        storeDb.getDashboard();
         await store.getOrderZort();
-        await storeDb.getDashboard();
       } catch (error) {
         console.error('Error loading initial data:', error);
       } finally {
