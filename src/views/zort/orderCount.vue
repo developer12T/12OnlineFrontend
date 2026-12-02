@@ -26,13 +26,16 @@
 <script>
 import { computed } from "vue";
 
+// Icons are bound with :src, which Vite does not rewrite for the /12Online/
+// base path (only static src="/x.png" is), so prefix the base explicitly.
+const BASE = import.meta.env.BASE_URL;
 const CARDS = [
-  { key: "total", channel: null, label: "ทุกช่องทาง", icon: "/all.png", rounded: true, spinner: "border-blue-500" },
-  { key: "shopee", channel: "Shopee", label: "Shopee", icon: "/shopee-icon.png", spinner: "border-orange-500" },
-  { key: "lazada", channel: "Lazada", label: "Lazada", icon: "/lazada-icon.png", spinner: "border-blue-600" },
-  { key: "makro", channel: "Makro", label: "Makro", icon: "/makro.png", rounded: true, spinner: "border-green-500" },
-  { key: "amaze", channel: "Amaze", label: "Amaze", icon: "/amaze.png", spinner: "border-yellow-500" },
-  { key: "tiktok", channel: "TIKTOK", label: "TikTok", icon: "/tiktok.png", spinner: "border-yellow-500" },
+  { key: "total", channel: null, label: "ทุกช่องทาง", icon: `${BASE}all.png`, rounded: true, spinner: "border-blue-500" },
+  { key: "shopee", channel: "Shopee", label: "Shopee", icon: `${BASE}shopee-icon.png`, spinner: "border-orange-500" },
+  { key: "lazada", channel: "Lazada", label: "Lazada", icon: `${BASE}lazada-icon.png`, spinner: "border-blue-600" },
+  { key: "makro", channel: "Makro", label: "Makro", icon: `${BASE}makro.png`, rounded: true, spinner: "border-green-500" },
+  { key: "amaze", channel: "Amaze", label: "Amaze", icon: `${BASE}amaze.png`, spinner: "border-yellow-500" },
+  { key: "tiktok", channel: "TIKTOK", label: "TikTok", icon: `${BASE}tiktok.png`, spinner: "border-yellow-500" },
 ];
 
 export default {

@@ -121,12 +121,14 @@
 <script>
 import { computed, onMounted, ref } from "vue";
 
+// :src is not rewritten for the /12Online/ base path, so prefix it here
+const BASE = import.meta.env.BASE_URL;
 const CHANNEL_ICONS = {
-  Shopee: "/shopee-icon.png",
-  Lazada: "/lazada-icon.png",
-  Makro: "/makro.png",
-  TIKTOK: "/tiktok.png",
-  Amaze: "/amaze.png",
+  Shopee: `${BASE}shopee-icon.png`,
+  Lazada: `${BASE}lazada-icon.png`,
+  Makro: `${BASE}makro.png`,
+  TIKTOK: `${BASE}tiktok.png`,
+  Amaze: `${BASE}amaze.png`,
 };
 
 const hasValue = (v) => v !== undefined && v !== null && v !== "";
