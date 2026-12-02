@@ -103,7 +103,7 @@
         </td>
       </tr>
       <!-- Data Rows -->
-      <tr v-else v-for="row in data" :key="row"
+      <tr v-else v-for="row in visibleRows" :key="row"
         class="bg-white border-b hover:bg-gray-50">
         <td class="px-6 py-5">
           <input type="checkbox" v-model="selected" :value="row.id"
@@ -149,6 +149,12 @@ export default {
       type: Object,
       default: () => ({ column: 'invno', direction: 'asc' }),
     },
+    // Render only the first N rows (0 = all). "Select all" still covers every
+    // row in `data`; the parent raises the limit as the user scrolls.
+    renderLimit: {
+      type: Number,
+      default: 0,
+    },
   },
   setup(props, { emit }) {
     // checkbox start
@@ -163,6 +169,10 @@ export default {
         ? selected.length === props.data.length
         : false;
     });
+
+    const visibleRows = computed(() =>
+      props.renderLimit > 0 ? props.data.slice(0, props.renderLimit) : props.data
+    );
 
     const setSelectAll = (value) => {
       const selectedId = value ? props.data.map(item => item.id) : [];
@@ -179,6 +189,7 @@ export default {
       selected,
       selectAll,
       setSelectAll,
+      visibleRows,
     }
   },
 };</script>
