@@ -386,7 +386,7 @@
         </router-link>
 
         <!-- พิมพ์ใบเสร็จย้อนหลัง -->
-        <router-link to="/onlineManage/order/reprint" @click="setPage('summary'); hidePopup()"
+        <router-link to="/onlineManage/order/reprint" @click="setPage('reprint'); hidePopup()"
           class="block px-3 py-2 text-sm text-gray-300 hover:text-white hover:bg-sky-600 rounded transition-all duration-200 ease-in-out transform hover:scale-105">
           <div class="flex items-center space-x-2">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-all duration-200 ease-in-out"
