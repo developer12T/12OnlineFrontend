@@ -30,6 +30,13 @@
 
         <!-- Print Buttons (Center) -->
         <div class="flex items-center gap-2">
+          <button @click="printOriginal"
+            class="bg-green-500 hover:bg-green-600 text-white shadow-lg border border-green-500 hover:border-green-600 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-md text-sm px-5 py-2 text-center mb-2 sm:mb-0 dark:bg-green-600 dark:text-green-500 dark:hover:text-white dark:hover:bg-green-700 dark:focus:ring-green-800"
+            :class="{ 'pointer-events-none opacity-50': !isItemSelected }">
+            พิมพ์ต้นฉบับ
+            {{ selected.length > 0 ? selected.length + " ใบ" : "" }}
+          </button>
+
           <button @click="printCopy"
             class="bg-green-500 hover:bg-green-600 text-white shadow-lg border border-green-500 hover:border-green-600 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-md text-sm px-5 py-2 text-center mb-2 sm:mb-0 dark:bg-green-600 dark:text-green-500 dark:hover:text-white dark:hover:bg-green-700 dark:focus:ring-green-800"
             :class="{ 'pointer-events-none opacity-50': !isItemSelected }">
@@ -494,8 +501,8 @@ export default {
     /* =========================
      * Print
      * ========================= */
-    const openPrint = (ids) => {
-      const PRINT_API = import.meta.env.VITE_API_BASE_URL + "/online/print/copy";
+    const openPrint = (ids, path = "/online/print/copy") => {
+      const PRINT_API = import.meta.env.VITE_API_BASE_URL + path;
 
       const form = document.createElement("form");
       form.method = "POST";
@@ -511,6 +518,30 @@ export default {
       document.body.appendChild(form);
       form.submit();
       document.body.removeChild(form);
+    };
+
+    // พิมพ์ต้นฉบับซ้ำ ใช้เลขที่เอกสารเดิม (ไม่ออกเลขใหม่)
+    const printOriginal = () => {
+      if (!selected.value.length) {
+        Swal.fire({
+          icon: "warning",
+          title: "กรุณาเลือกรายการ",
+          text: "โปรดเลือกรายการที่ต้องการพิมพ์ต้นฉบับ",
+        });
+        return;
+      }
+
+      Swal.fire({
+        icon: "info",
+        title: "กำลังเปิดหน้าพิมพ์",
+        text: `กำลังพิมพ์ต้นฉบับ ${selected.value.length} ใบ...`,
+        showConfirmButton: false,
+        allowOutsideClick: false,
+      });
+
+      openPrint(selected.value, "/online/print/original-reprint");
+
+      setTimeout(() => Swal.close(), 500);
     };
 
     const printCopy = () => {
@@ -664,6 +695,7 @@ export default {
       handleSearch,
       handleSort,
       onSelectedUpdate,
+      printOriginal,
       printCopy,
       printAll,
       printSummary,
