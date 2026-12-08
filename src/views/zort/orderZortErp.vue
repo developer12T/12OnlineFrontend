@@ -487,8 +487,7 @@ export default {
     }
 
 
-    // ปุ่มออกไฟล์ SAP ยังไม่เปิดใช้จริง เปลี่ยนเป็น true เมื่อพร้อม
-    const showSapExport = false;
+    const showSapExport = true;
     const isExporting = ref(false);
     const exportSapExcel = async () => {
       if (!filteredItems.value.length) {
